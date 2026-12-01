@@ -9,10 +9,6 @@ const doy = d => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
 const rnd = n => Math.floor(Math.random() * n);
 const MONTHS = ["Leden", "Únor", "Březen", "Duben", "Květen", "Červen", "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"];
 
-const CHEST = [".oooooooooo.", "obbbbbbbbbbo", "obbbbbbbbbbo", "oyyyyyyyyyyo", "obbbbyybbbbo", "obbbboobbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo", "oyyyyyyyyyyo", ".oooooooooo."];
-const SHIELD = ["oooooooooo", "oyyyyyyyyo", "oyyrrrryyo", "oyyrrrryyo", "oyyyyyyyyo", ".oyyyyyyo.", "..oyyyyo..", "...oooo..."];
-const drawChest = c => paint(c, [{ x: 0, y: 0, m: CHEST, p: { o: OUT, b: "#a0522d", y: "#ffd23f" } }], 12, 12, 10);
-const drawShield = c => paint(c, [{ x: 0, y: 0, m: SHIELD, p: { o: OUT, y: "#ffd23f", r: "#ff7a1a" } }], 14, 10, 8);
 
 let block = new Date().getHours() < 13 ? "am" : "pm";
 let screen = "title";
@@ -21,7 +17,7 @@ const G = { run: false, w: null, wi: 0, foe: null, cards: [], hits: [], hp: 0, m
 /* ---------- level a drak ---------- */
 function lvlIdx(xp = P.xp) { let i = 0; LEVELS.forEach((l, j) => { if (xp >= l[0]) i = j; }); return i; }
 function stage() { const i = lvlIdx(); return i < 2 ? 0 : i < 4 ? 1 : i < 7 ? 2 : 3; }
-function heroDraw(cv, px) { if (stage() === 0) drawEgg(cv, px); else drawDragon(cv, P.skin, P.wear, px); }
+function heroDraw(el) { if (stage() === 0) drawEgg(el, lvlIdx() === 1); else drawDragon(el, P.skin, P.wear); }
 function dayDone(k) { const r = P.days[k]; return !!r && ((r.am || []).length >= 4 || (r.pm || []).length >= 4); }
 function streak() {
   const d = new Date(); if (!dayDone(key(d))) d.setDate(d.getDate() - 1);
@@ -37,7 +33,7 @@ function hud() {
   $("#hudXp").style.width = (b ? Math.min(100, (P.xp - a) / (b - a) * 100) : 100) + "%";
   $("#hudGems").textContent = gems();
   $("#hudStreak").textContent = streak();
-  heroDraw($("#hudDragon"), 3);
+  heroDraw($("#hudDragon"));
   $("#btnMute").textContent = LOC.mute ? "🔇" : "🔊";
   $("#btnMusic").classList.toggle("off", !LOC.music);
 }
@@ -48,7 +44,7 @@ function reward(n) {
   const g = $(".gemchip"); g.classList.remove("pop"); void g.offsetWidth; g.classList.add("pop");
   if (lvlIdx() > before) {
     const i = lvlIdx(), hatched = st === 0 && stage() > 0;
-    queue({ title: hatched ? "Vejce se vylíhlo!" : "Level " + (i + 1) + "!", text: (hatched ? "Ahoj, já jsem tvůj drak! " : "Tvůj drak vyrostl. ") + "Teď je z něj: " + LEVELS[i][1] + ".", art: c => heroDraw(c, 9), conf: true, snd: "level" });
+    queue({ title: hatched ? "Vejce se vylíhlo!" : "Level " + (i + 1) + "!", text: (hatched ? "Ahoj, já jsem tvůj drak! " : "Tvůj drak vyrostl. ") + "Teď je z něj: " + LEVELS[i][1] + ".", art: c => heroDraw(c), conf: true, snd: "level" });
   }
 }
 
@@ -60,7 +56,7 @@ function nextModal() {
   if (!m) { qOpen = false; $("#ov").hidden = true; return; }
   qOpen = true;
   $("#ovT").textContent = m.title; $("#ovP").textContent = m.text || "";
-  const c = $("#ovArt"); c.className = m.cls || "";
+  const c = $("#ovArt"); c.className = "art " + (m.cls || "");
   if (m.art) { c.hidden = false; m.art(c); } else c.hidden = true;
   const B = $("#ovB"); B.innerHTML = "";
   (m.btns || [{ t: "Hurá!" }]).forEach((b, i) => {
@@ -101,7 +97,7 @@ $("#btnStart").onclick = () => {
 };
 $("#nameGo").onclick = () => {
   P.name = $("#nameIn").value.trim().slice(0, 16) || "Hrdina"; save(); go("map");
-  queue({ title: "Ahoj, " + P.name + "!", text: "Tohle je tvoje dračí vejce. Za každou dobře řečenou hlásku dostaneš smaragd a vejce se brzy vylíhne!", art: c => drawEgg(c, 10), cls: "chest" });
+  queue({ title: "Ahoj, " + P.name + "!", text: "Tohle je tvoje dračí vejce. Za každou dobře řečenou hlásku dostaneš smaragd a vejce se brzy vylíhne!", art: c => drawEgg(c), cls: "chest" });
 };
 $("#nameIn").addEventListener("keydown", e => { if (e.key === "Enter") $("#nameGo").click(); });
 $("#hudHome").onclick = () => { SND.click(); go("map"); };
@@ -116,14 +112,15 @@ function renderMap() {
   $("#bAm").setAttribute("aria-pressed", block === "am"); $("#bPm").setAttribute("aria-pressed", block === "pm");
   $("#qTitle").textContent = (block === "am" ? "Ranní" : "Odpolední") + " výprava";
   const next = WORLDS.findIndex(w => !done.includes(w.id));
+  if (!$("#world .mapbg")) $("#world").insertAdjacentHTML("afterbegin", mapSVG());
   $$("#world .isl").forEach(x => x.remove());
   WORLDS.forEach((w, i) => {
     const b = document.createElement("button");
     b.className = "isl b-" + w.biome + (done.includes(w.id) ? " done" : "") + (i === next ? " next" : "");
     b.style.left = POS[i][0] + "%"; b.style.top = POS[i][1] + "%";
-    b.innerHTML = '<span class="star"></span><canvas></canvas><div class="plat"></div><span class="lab">' + esc(w.name) + "</span>";
+    b.innerHTML = '<span class="star"></span><span class="medal"><span class="art"></span></span><span class="lab">' + esc(w.name) + '</span><span class="sub">' + esc(subFor(i)) + "</span>";
     b.setAttribute("aria-label", w.name + " – " + subFor(i));
-    drawMon(b.querySelector("canvas"), monFor(i), 6);
+    drawMon(b.querySelector(".art"), monFor(i));
     b.onclick = () => { SND.click(); startMission(i, false); };
     $("#world").appendChild(b);
   });
@@ -134,8 +131,8 @@ function renderMap() {
   const caught = Object.keys(MONS).filter(k => P.caught[k]).length;
   $("#dexCount").textContent = caught + " z " + Object.keys(MONS).length + " chyceno";
   $("#calInfo").textContent = "série " + streak() + " dní";
-  drawMon($('[data-ico="dex"]'), "lavoun", 5);
-  drawDragon($('[data-ico="shop"]'), "zlaty", "koruna", 3);
+  drawMon($('[data-ico="dex"]'), "lavoun");
+  drawDragon($('[data-ico="shop"]'), "zlaty", "koruna");
   drawShield($('[data-ico="cal"]'));
 }
 $("#bAm").onclick = () => { block = "am"; SND.click(); renderMap(); };
@@ -161,18 +158,22 @@ function startMission(i, run) {
   $("#arena").className = "arena b-" + w.biome;
   $("#btWorld").textContent = w.name; $("#btSub").textContent = sub; $("#btTip").textContent = tip;
   $("#btDots").innerHTML = WORLDS.map((x, j) => `<i class="${j === i ? "now" : done.includes(x.id) ? "ok" : ""}"></i>`).join("");
-  $("#deco").innerHTML = Array.from({ length: 18 }, () => `<i style="left:${rnd(100)}%;top:${rnd(90)}%;animation-delay:-${rnd(6)}s"></i>`).join("");
-  const hc = $("#bHero"); heroDraw(hc, 8);
+  $("#deco").innerHTML = arenaSVG(w.biome) + Array.from({ length: 18 }, () => `<i style="left:${rnd(100)}%;top:${rnd(90)}%;animation-delay:-${rnd(6)}s"></i>`).join("");
+  const hc = $("#bHero"); heroDraw(hc);
   hc.style.width = ["min(130px,26vw)", "min(160px,30vw)", "min(200px,34vw)", "min(240px,38vw)"][stage()];
   $("#foeBox").className = "fighter foe";
-  drawMon($("#bFoe"), G.foe, 12);
+  drawMon($("#bFoe"), G.foe);
   $("#foeName").textContent = MONS[G.foe].n;
-  $("#foeHp").style.width = "100%";
+  hearts();
   if (w.breath) renderBreath(); else renderCards();
   setTimeout(() => SND.roar(), 200);
 }
 $("#btnFlee").onclick = () => { SND.click(); go("map"); };
 
+function hearts() {
+  const n = Math.min(G.max, 8), f = G.hp / G.max * n;
+  $("#foeHp").innerHTML = Array.from({ length: n }, (_, i) => heartSVG(Math.max(0, Math.min(1, f - i)))).join("");
+}
 function renderCards() {
   $("#btPlay").innerHTML = '<div class="cards">' + G.cards.map((c, i) => `<div class="cw"><button class="card ${c[0].length > 8 ? "small" : ""} ${G.hits[i] >= c[1] ? "full" : ""}" data-i="${i}"><span class="w">${esc(c[0])}</span><span class="d">${Array.from({ length: c[1] }, (_, k) => `<i class="${k < G.hits[i] ? "on" : ""}"></i>`).join("")}</span></button><button class="say" data-s="${i}">🔊 poslechni</button></div>`).join("") + "</div>";
 }
@@ -210,7 +211,7 @@ function hitFoe(dmg, x, y) {
   if (G.hp <= 0 || screen !== "battle") return;
   G.hp = Math.max(0, G.hp - dmg); SND.hit();
   const fb = $("#foeBox"); fb.classList.remove("hurt"); void fb.offsetWidth; fb.classList.add("hurt");
-  $("#foeHp").style.width = (G.hp / G.max * 100) + "%";
+  hearts();
   const d = document.createElement("div"); d.className = "dmg";
   d.textContent = MSG_GOOD[rnd(MSG_GOOD.length)];
   d.style.left = (x - 50) + "px"; d.style.top = (y - 70) + "px";
@@ -237,7 +238,7 @@ function defeat() {
     const btns = [];
     if (G.run && nextI >= 0) btns.push({ t: "Další mise ▶", fn: () => startMission(nextI, true) });
     btns.push({ t: "Na mapu", fn: () => go("map"), cls: btns.length ? "ghost" : "gold" });
-    queue({ title: "Chycen: " + MONS[id].n + "!", text: (P.caught[id] === 1 ? "Nová obluda ve tvé sbírce! " : "") + "+5 smaragdů", art: c => drawMon(c, id, 10), btns });
+    queue({ title: "Chycen: " + MONS[id].n + "!", text: (P.caught[id] === 1 ? "Nová obluda ve tvé sbírce! " : "") + "+5 smaragdů", art: c => drawMon(c, id), btns });
     if (blockDone && first) {
       reward(10);
       const both = r.am.length >= 4 && r.pm.length >= 4;
@@ -253,7 +254,7 @@ function defeat() {
 function renderBreath() {
   $("#btPlay").innerHTML = `<div class="breath"><div class="ball" id="ball"></div><div id="bLabel">Lehni si, ruce na bříško.</div><div class="charge" id="charge" hidden><i id="chargeI"></i></div><div class="row"><button class="btn big" id="bStart">▶ Start</button><button class="btn ghost" id="bSkip">Hotovo (rodič)</button></div></div>`;
   $("#bStart").onclick = runBreath;
-  $("#bSkip").onclick = () => { stopTimers(); if (G.hp > 0) { G.hp = 0; $("#foeHp").style.width = "0%"; defeat(); } };
+  $("#bSkip").onclick = () => { stopTimers(); if (G.hp > 0) { G.hp = 0; hearts(); defeat(); } };
 }
 function runBreath() {
   stopTimers(); $("#bStart").disabled = true;
@@ -279,14 +280,14 @@ function runBreath() {
 function renderDex() {
   $("#dex").innerHTML = WORLDS.map(w => `<div class="dex-w"><h3>${esc(w.name)}</h3><div class="dex-row">${w.mons.map(id => {
     const n = P.caught[id] || 0;
-    return `<div class="dcard ${n ? "" : "no"}"><canvas data-m="${id}" data-s="${n ? 0 : 1}"></canvas><b>${n ? esc(MONS[id].n) : "???"}</b><small class="mut">${n ? "chyceno " + n + "×" : "ještě nechycen"}</small></div>`;
+    return `<div class="dcard ${n ? "" : "no"}"><div class="art" data-m="${id}" data-s="${n ? 0 : 1}"></div><b>${n ? esc(MONS[id].n) : "???"}</b><small class="mut">${n ? "chyceno " + n + "×" : "ještě nechycen"}</small></div>`;
   }).join("")}</div></div>`).join("");
-  $$("#dex canvas").forEach(c => drawMon(c, c.dataset.m, 8, c.dataset.s === "1"));
+  $$("#dex .art").forEach(c => drawMon(c, c.dataset.m, 0, c.dataset.s === "1"));
 }
 
 /* ---------- obchod ---------- */
 function renderShop() {
-  heroDraw($("#shopPrev"), 10);
+  heroDraw($("#shopPrev"));
   $("#shopNote").textContent = stage() === 0 ? "Barvy a doplňky uvidíš na drakovi, až se vylíhne. Koupit je můžeš už teď!" : "Máš " + gems() + " smaragdů.";
   const item = (id, kind, name, price) => {
     const own = kind === "skin" ? P.owned.includes(id) : (id === "" || P.owned.includes("acc:" + id));
@@ -294,11 +295,11 @@ function renderShop() {
     const act = on ? '<span class="small">✔ Nosí</span>'
       : own ? `<button class="btn green" data-a="wear" data-k="${kind}" data-id="${id}">Obléct</button>`
       : `<button class="btn gold" data-a="buy" data-k="${kind}" data-id="${id}" ${gems() < price ? "disabled" : ""}>◆ ${price}</button>`;
-    return `<div class="item ${on ? "on" : ""}"><canvas data-k="${kind}" data-id="${id}"></canvas><b>${esc(name)}</b>${act}</div>`;
+    return `<div class="item ${on ? "on" : ""}"><div class="art" data-k="${kind}" data-id="${id}"></div><b>${esc(name)}</b>${act}</div>`;
   };
   $("#shop").innerHTML = `<div class="sh"><h3>Barvy draka</h3><div class="items">${Object.entries(SKINS).map(([k, s]) => item(k, "skin", s.n, s.price)).join("")}</div>
     <h3>Doplňky</h3><div class="items">${item("", "acc", "Bez doplňku", 0)}${Object.entries(ACCS).map(([k, a]) => item(k, "acc", a.n, a.price)).join("")}</div></div>`;
-  $$("#shop canvas").forEach(c => c.dataset.k === "skin" ? drawDragon(c, c.dataset.id, "", 5) : drawDragon(c, P.skin, c.dataset.id, 5));
+  $$("#shop .art").forEach(c => c.dataset.k === "skin" ? drawDragon(c, c.dataset.id, "") : drawDragon(c, P.skin, c.dataset.id));
 }
 $("#shop").addEventListener("click", e => {
   const b = e.target.closest("button[data-a]"); if (!b) return;
@@ -307,7 +308,7 @@ $("#shop").addEventListener("click", e => {
     const price = k === "skin" ? SKINS[id].price : ACCS[id].price;
     if (gems() < price) return;
     P.spent += price; P.owned.push(k === "skin" ? id : "acc:" + id);
-    SND.coin(); queue({ title: "Koupeno!", text: (k === "skin" ? SKINS[id].n + " drak" : ACCS[id].n) + " je tvůj.", art: c => k === "skin" ? drawDragon(c, id, P.wear, 8) : drawDragon(c, P.skin, id, 8), conf: true });
+    SND.coin(); queue({ title: "Koupeno!", text: (k === "skin" ? SKINS[id].n + " drak" : ACCS[id].n) + " je tvůj.", art: c => k === "skin" ? drawDragon(c, id, P.wear) : drawDragon(c, P.skin, id), conf: true });
   } else SND.click();
   if (k === "skin") P.skin = id; else P.wear = id;
   save(); renderShop(); hud();
@@ -424,15 +425,15 @@ loadAll();
 SND.mute = LOC.mute;
 hashJoin();
 initSky();
-heroDraw($("#titleDragon"), 10);
-drawEgg($("#nameEgg"), 10);
+heroDraw($("#titleDragon"));
+drawEgg($("#nameEgg"));
 Sync.onChange = s => {
   const d = $("#syncDot"); d.className = "sync " + (s === "ok" ? "ok" : s === "err" ? "err" : "");
   d.title = "Rodinné ukládání: " + stateText();
   const f = $("#fState"); if (f) f.textContent = stateText();
 };
 Sync.onData = () => {
-  hud(); heroDraw($("#titleDragon"), 10);
+  hud(); heroDraw($("#titleDragon"));
   if (screen === "map") renderMap();
   if (screen === "cal") renderCal();
   if (screen === "dex") renderDex();

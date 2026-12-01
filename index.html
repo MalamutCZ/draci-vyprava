@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dračí výprava</title>
-<meta name="theme-color" content="#3b6fd1">
+<meta name="theme-color" content="#2f8f83">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%233b6fd1'/%3E%3Crect x='2' y='2' width='5' height='4' fill='%235dbb3f'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%23fff'/%3E%3Crect x='1' y='3' width='1' height='2' fill='%232e7d4f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
 
 <header class="hud" id="hud" hidden>
-  <button class="hud-hero" id="hudHome" aria-label="Na mapu"><canvas id="hudDragon"></canvas></button>
+  <button class="hud-hero" id="hudHome" aria-label="Na mapu"><div class="art" id="hudDragon"></div></button>
   <div class="hud-main">
     <div class="hud-name"><b id="hudName"></b> <span id="hudLvl"></span></div>
     <div class="xp"><i id="hudXp"></i></div>
@@ -35,17 +35,17 @@
   <section class="scr" id="scr-title">
     <div class="title-wrap">
       <h1 class="logo"><span>Dračí</span><span>výprava</span></h1>
-      <canvas id="titleDragon" class="bob"></canvas>
+      <div class="art bob" id="titleDragon"></div>
       <button class="btn big blink" id="btnStart">▶ START</button>
       <p class="mut">Porážej obludy svým hlasem a vychovej si draka!</p>
     </div>
-    <div class="ground"></div>
+    <div class="hills" aria-hidden="true"></div>
   </section>
 
   <!-- Jméno hrdiny -->
   <section class="scr" id="scr-name" hidden>
     <div class="panel narrow center">
-      <canvas id="nameEgg" class="bob"></canvas>
+      <div class="art bob" id="nameEgg"></div>
       <h2>Jak se jmenuje hrdina?</h2>
       <p class="mut">Našel jsi dračí vejce. Když budeš cvičit, vylíhne se z něj drak!</p>
       <input id="nameIn" maxlength="16" autocomplete="off" placeholder="Jméno hrdiny">
@@ -57,7 +57,6 @@
   <section class="scr" id="scr-map" hidden>
     <div class="map-grid">
       <div class="world" id="world">
-        <svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="13,72 37,35 62,74 86,33" /></svg>
       </div>
       <aside class="panel quest">
         <h2 id="qTitle">Dnešní výprava</h2>
@@ -70,9 +69,9 @@
       </aside>
     </div>
     <nav class="menu">
-      <button class="mbtn" data-go="dex"><canvas data-ico="dex"></canvas><b>Sbírka oblud</b><small id="dexCount"></small></button>
-      <button class="mbtn" data-go="shop"><canvas data-ico="shop"></canvas><b>Dračí obchod</b><small>barvy a doplňky</small></button>
-      <button class="mbtn" data-go="cal"><canvas data-ico="cal"></canvas><b>Kalendář razítek</b><small id="calInfo"></small></button>
+      <button class="mbtn" data-go="dex"><div class="art" data-ico="dex"></div><b>Sbírka oblud</b><small id="dexCount"></small></button>
+      <button class="mbtn" data-go="shop"><div class="art" data-ico="shop"></div><b>Dračí obchod</b><small>barvy a doplňky</small></button>
+      <button class="mbtn" data-go="cal"><div class="art" data-ico="cal"></div><b>Kalendář razítek</b><small id="calInfo"></small></button>
     </nav>
   </section>
 
@@ -85,15 +84,14 @@
     </div>
     <div class="arena" id="arena">
       <div class="deco" id="deco"></div>
-      <div class="fighter hero"><canvas id="bHero"></canvas></div>
+      <div class="fighter hero"><div class="art" id="bHero"></div></div>
       <div class="fighter foe" id="foeBox">
         <div class="foe-name" id="foeName"></div>
-        <div class="hp"><i id="foeHp"></i></div>
-        <canvas id="bFoe"></canvas>
+        <div class="hearts" id="foeHp"></div>
+        <div class="art" id="bFoe"></div>
       </div>
       <div class="combo" id="combo"></div>
-      <div class="floor"></div>
-    </div>
+          </div>
     <p class="tip" id="btTip"></p>
     <div id="btPlay"></div>
   </section>
@@ -108,7 +106,7 @@
   <section class="scr" id="scr-shop" hidden>
     <div class="bar-top"><button class="btn ghost" data-go="map">← Mapa</button><h2>Dračí obchod</h2></div>
     <div class="shop-grid">
-      <div class="panel center"><canvas id="shopPrev" class="bob"></canvas><p class="mut" id="shopNote"></p></div>
+      <div class="panel center"><div class="art bob" id="shopPrev"></div><p class="mut" id="shopNote"></p></div>
       <div id="shop"></div>
     </div>
   </section>
@@ -132,7 +130,7 @@
 
 <div class="ov" id="ov" hidden>
   <div class="box" role="dialog" aria-modal="true" aria-labelledby="ovT">
-    <canvas id="ovArt"></canvas>
+    <div class="art" id="ovArt"></div>
     <h2 id="ovT"></h2>
     <p id="ovP"></p>
     <div class="ov-btns" id="ovB"></div>
@@ -141,7 +139,7 @@
 
 <script src="config.js"></script>
 <script src="js/data.js"></script>
-<script src="js/sprites.js"></script>
+<script src="js/art.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/store.js"></script>
 <script src="js/game.js"></script>

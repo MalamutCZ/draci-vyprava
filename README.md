@@ -52,7 +52,7 @@ Slova z knížky na čtvrtek se dají zadat přímo ve hře (⚙ → *Slova z kn
 index.html          obrazovky hry
 css/style.css       vzhled
 js/data.js          obsah cvičení (upravujte zde)
-js/sprites.js       pixelový drak, obludy, barvy a doplňky
+js/art.js           kreslený drak, obludy, mapa a arény (SVG)
 js/audio.js         8bitové zvuky a hudba
 js/store.js         ukládání a rodinná synchronizace
 js/game.js          herní logika
