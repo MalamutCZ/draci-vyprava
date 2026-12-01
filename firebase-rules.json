@@ -1,0 +1,13 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rodiny": {
+      "$kod": {
+        ".read": "$kod.matches(/^DRAK-[A-Z0-9]{4}-[A-Z0-9]{4}$/)",
+        ".write": "$kod.matches(/^DRAK-[A-Z0-9]{4}-[A-Z0-9]{4}$/)",
+        ".validate": "newData.hasChildren(['xp'])"
+      }
+    }
+  }
+}
